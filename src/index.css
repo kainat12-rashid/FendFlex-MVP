@@ -1,0 +1,96 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --font-mono: "JetBrains Mono", "Cascadia Code", ui-monospace, monospace;
+
+  --color-ink-950: #04070d;
+  --color-ink-900: #070d1a;
+  --color-ink-800: #0b1426;
+  --color-ink-700: #101c33;
+  --color-ink-600: #1a2a4a;
+  --color-ink-500: #2a3d63;
+
+  --color-silver-100: #eef1f5;
+  --color-silver-300: #c0c8d4;
+  --color-silver-400: #9aa5b5;
+  --color-silver-500: #738096;
+
+  --color-neon: #22d3ee;
+  --color-neon-dim: #0e7490;
+  --color-alert: #ff4d6d;
+  --color-warn: #fbbf24;
+  --color-ok: #34d399;
+}
+
+html,
+body,
+#root {
+  min-height: 100%;
+}
+
+body {
+  background-color: var(--color-ink-950);
+  background-image:
+    radial-gradient(900px 500px at 85% -10%, rgba(34, 211, 238, 0.09), transparent 60%),
+    radial-gradient(700px 500px at -10% 110%, rgba(26, 42, 74, 0.55), transparent 60%);
+  background-attachment: fixed;
+  color: var(--color-silver-100);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+}
+
+::selection {
+  background: rgba(34, 211, 238, 0.35);
+}
+
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-ink-500) transparent;
+}
+
+/* Subtle grid texture used on hero cards */
+.bg-grid {
+  background-image:
+    linear-gradient(rgba(154, 165, 181, 0.06) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(154, 165, 181, 0.06) 1px, transparent 1px);
+  background-size: 28px 28px;
+}
+
+.glow-neon {
+  box-shadow: 0 0 0 1px rgba(34, 211, 238, 0.35), 0 0 28px rgba(34, 211, 238, 0.18);
+}
+
+.glow-alert {
+  box-shadow: 0 0 0 1px rgba(255, 77, 109, 0.5), 0 0 36px rgba(255, 77, 109, 0.3);
+}
+
+@keyframes pulse-ring {
+  0% { transform: scale(0.9); opacity: 0.8; }
+  100% { transform: scale(1.6); opacity: 0; }
+}
+
+.pulse-ring {
+  animation: pulse-ring 1.8s ease-out infinite;
+}
+
+@keyframes fade-up {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.fade-up {
+  animation: fade-up 0.35s ease-out both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pulse-ring,
+  .fade-up {
+    animation: none;
+  }
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-neon);
+  outline-offset: 2px;
+}
