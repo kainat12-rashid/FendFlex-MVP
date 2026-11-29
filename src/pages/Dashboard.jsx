@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link } from 'react-router-dom'
 import Card, { CardTitle } from '../components/ui/Card'
 import Badge, { Simulated } from '../components/ui/Badge'
 import Button from '../components/ui/Button'
@@ -13,9 +13,8 @@ import DeviceGlyph from '../components/DeviceGlyph'
 import HoldButton from '../components/sos/HoldButton'
 import { useApp } from '../context/AppContext'
 import { useSosWorkflow } from '../hooks/useSosWorkflow'
-import SosConfirmModal from '../components/sos/SosConfirmModal'
-import { DEVICE_TYPES } from '../data/constants'
-import { formatDuration, timeAgo } from '../utils/format'
+import { DEMO_LOCATION_LABEL, DEVICE_TYPES } from '../data/constants'
+import { describeLocation, formatDate, formatDuration, formatTime, timeAgo } from '../utils/format'
 
 function greeting() {
   const h = new Date().getHours()
@@ -48,9 +47,8 @@ const SOURCE = { button: 'SOS button', voice_code: 'Voice code (simulated)' }
 
 export default function Dashboard() {
   const { profile, contacts, devices, alerts, openAlert, settings } = useApp()
-  const navigate = useNavigate()
-  // After the alert is created, continue on the SOS page (it shows the result and records location updates).
-  const sos = useSosWorkflow({ onCreated: () => navigate('/sos') })
+  // The alert is created immediately. The dashboard then shows its status, time and location.
+  const sos = useSosWorkflow()
   const message = sos.message
 
   const activeDevices = devices.filter((d) => d.status === 'active')
@@ -89,13 +87,19 @@ export default function Dashboard() {
             <div>
               <p className="font-mono text-[11px] uppercase tracking-[0.2em] text-silver-500">System status</p>
               <p className="text-lg font-semibold text-silver-100">
-                {openAlert ? 'Simulated alert in progress' : 'No active alerts'}
+                {openAlert ? 'SOS Alert Activated' : 'No active alerts'}
               </p>
               <p className="text-sm text-silver-400">
                 {openAlert
                   ? `Started ${timeAgo(openAlert.startedAt)} from ${openAlert.deviceName}`
                   : 'Your virtual devices are ready. Nothing is being shared.'}
               </p>
+              {openAlert && (
+                <p className="mt-1 text-xs text-silver-300" data-testid="dashboard-alert-info">
+                  {formatDate(openAlert.startedAt)} {formatTime(openAlert.startedAt)} | {describeLocation(openAlert.locations[0]).coords} |{' '}
+                  <span className="text-warn">{DEMO_LOCATION_LABEL}</span>
+                </p>
+              )}
             </div>
           </div>
           {openAlert && (
@@ -156,7 +160,7 @@ export default function Dashboard() {
                         </Select>
                       </label>
                       <p className="text-xs text-silver-500">
-                        Hold the button, then confirm, to create a demo alert. Contacts get simulated messages only. Nothing real is sent.
+                        Hold the button to activate the alert immediately. Contacts get simulated messages only. Nothing real is sent.
                       </p>
                     </>
                   ) : (
@@ -284,8 +288,6 @@ export default function Dashboard() {
           </Card>
         </div>
       </div>
-
-      <SosConfirmModal pending={sos.pending} busy={sos.busy} onConfirm={sos.confirm} onCancel={sos.cancel} />
     </div>
   )
 }

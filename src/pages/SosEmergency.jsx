@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import Card, { CardTitle } from '../components/ui/Card'
 import Badge, { Simulated } from '../components/ui/Badge'
@@ -11,45 +11,11 @@ import HoldButton from '../components/sos/HoldButton'
 import AlertDetail from '../components/alerts/AlertDetail'
 import DeviceGlyph from '../components/DeviceGlyph'
 import { useApp } from '../context/AppContext'
-import { DEMO_LOCATION_PRESETS } from '../data/constants'
-import SosConfirmModal from '../components/sos/SosConfirmModal'
+import { DEMO_LOCATION_LABEL } from '../data/constants'
 import { useSosWorkflow } from '../hooks/useSosWorkflow'
 import { useSpeechRecognition } from '../hooks/useSpeechRecognition'
-import { getCurrentLocation } from '../utils/location'
 import { isAudioSupported, primeAudio, stopAlertTone } from '../utils/alertSound'
 import { describeLocation, displayAlertId, formatDate, formatDuration, formatTime, normalizePhrase } from '../utils/format'
-
-const PERMISSION_TEXT = {
-  granted: 'Allowed. Real coordinates will be captured.',
-  prompt: 'The browser will ask when you activate SOS.',
-  denied: 'Blocked. A labelled demo location will be used.',
-  insecure: 'Needs HTTPS or localhost. A labelled demo location will be used.',
-  unknown: 'The browser will ask when you activate SOS, if needed.',
-}
-
-/** Reads the browser's geolocation permission state, where the Permissions API exists. */
-function useLocationPermission() {
-  const [state, setState] = useState(() => (window.isSecureContext ? 'unknown' : 'insecure'))
-  useEffect(() => {
-    if (!window.isSecureContext || !navigator.permissions?.query) return undefined
-    let alive = true
-    let status = null
-    navigator.permissions
-      .query({ name: 'geolocation' })
-      .then((s) => {
-        if (!alive) return
-        status = s
-        setState(s.state)
-        s.onchange = () => setState(s.state)
-      })
-      .catch(() => {})
-    return () => {
-      alive = false
-      if (status) status.onchange = null
-    }
-  }, [])
-  return state
-}
 
 /** True when any recognized or typed text contains the device's secret phrase. */
 function matchesVoiceCode(candidates, code) {
@@ -64,7 +30,6 @@ export default function SosEmergency() {
     settings,
     updateSettings,
     openAlert,
-    addLocationPoint,
     acknowledgeAlert,
     resolveAlert,
     cancelAlert,
@@ -76,7 +41,6 @@ export default function SosEmergency() {
   const sos = useSosWorkflow()
   const { message, setMessage } = sos
   const speech = useSpeechRecognition()
-  const permission = useLocationPermission()
   const [revealCode, setRevealCode] = useState(false)
   const [phrase, setPhrase] = useState('')
   const [pin, setPin] = useState('')
@@ -85,9 +49,6 @@ export default function SosEmergency() {
   const [wakeLockState, setWakeLockState] = useState('off')
 
   const selected = devices.find((d) => d.id === deviceId && d.status === 'active') || activeDevices[0]
-  const lastPoint = openAlert?.locations[openAlert.locations.length - 1]
-  const lastPointRef = useRef(lastPoint)
-  lastPointRef.current = lastPoint
 
   // Keep the elapsed timer fresh while an alert is open.
   useEffect(() => {
@@ -96,21 +57,8 @@ export default function SosEmergency() {
     return () => clearInterval(t)
   }, [openAlert])
 
-  // Location updates while the alert is open and this page is visible.
+  // The location is a fixed demo point, so no periodic location requests are made.
   const alertId = openAlert?.id
-  useEffect(() => {
-    if (!alertId) return undefined
-    let cancelled = false
-    const run = async () => {
-      const loc = await getCurrentLocation(settings, lastPointRef.current)
-      if (!cancelled && loc) addLocationPoint(alertId, loc)
-    }
-    const t = setInterval(run, settings.locationIntervalSeconds * 1000)
-    return () => {
-      cancelled = true
-      clearInterval(t)
-    }
-  }, [alertId, settings, addLocationPoint])
 
   // Ask the browser to keep the screen on during an alert (where supported).
   useEffect(() => {
@@ -206,7 +154,7 @@ export default function SosEmergency() {
                 </span>
                 <div>
                   <p className="font-mono text-[11px] uppercase tracking-[0.2em] text-alert">Status</p>
-                  <p className="text-xl font-semibold text-silver-100">Demo Alert Created</p>
+                  <p className="text-xl font-semibold text-silver-100">SOS Alert Activated</p>
                   <p className="text-sm text-silver-400">
                     {formatDuration(openAlert.startedAt)} elapsed | {contacts.length} simulated message
                     {contacts.length === 1 ? '' : 's'} per update
@@ -247,12 +195,12 @@ export default function SosEmergency() {
               }`}
             >
               {firstPoint.simulated
-                ? `DEMO LOCATION: these are not your real coordinates. ${firstPoint.reason}`
-                : `Real coordinates from your browser's location (${firstPoint.source}). Stored in this browser only.`}
+                ? `${DEMO_LOCATION_LABEL}: these are not your real coordinates. ${firstPoint.reason}`
+                : `Coordinates recorded by an earlier version of this demo (${firstPoint.source}). Stored in this browser only.`}
             </p>
             <p className="mt-3 rounded-lg border border-ink-600 bg-ink-900/60 px-3 py-2 text-xs text-silver-400">
-              This is a demo alert. No SMS was sent, and police or emergency services were not notified. Location points
-              are added every {settings.locationIntervalSeconds} s only while this page stays open
+              This is a demo alert. No SMS was sent, and police or emergency services were not notified. The location is a
+              fixed simulated point, not your real-time position
               {wakeLockState === 'on' ? ' (screen wake lock on).' : '.'}
             </p>
           </Card>
@@ -347,7 +295,7 @@ export default function SosEmergency() {
               )}
 
               <p className="mt-4 max-w-sm text-center text-xs text-silver-500">
-                A short tap does nothing. After the hold you confirm before the demo alert is created. Keyboard: hold Space or Enter.
+                A short tap does nothing. Completing the hold activates the alert immediately. Keyboard: hold Space or Enter.
               </p>
             </div>
           </Card>
@@ -381,29 +329,8 @@ export default function SosEmergency() {
                       : 'Not supported in this browser.'
                   }
                 />
-                <Field
-                  label="Location source"
-                  hint={settings.locationMode === 'browser' ? `Browser permission: ${PERMISSION_TEXT[permission] || PERMISSION_TEXT.unknown}` : 'Presentation mode. GPS is not requested.'}
-                >
-                  <Select
-                    value={settings.locationMode}
-                    onChange={(e) => updateSettings({ locationMode: e.target.value })}
-                  >
-                    <option value="browser">Browser GPS, demo fallback</option>
-                    <option value="demo">Demo location only (simulated)</option>
-                  </Select>
-                </Field>
-                <Field label={settings.locationMode === 'browser' ? 'Fallback demo place' : 'Demo place'}>
-                  <Select
-                    value={settings.demoLocationIndex}
-                    onChange={(e) => updateSettings({ demoLocationIndex: Number(e.target.value) })}
-                  >
-                    {DEMO_LOCATION_PRESETS.map((p, i) => (
-                      <option key={p.name} value={i}>
-                        {p.name}
-                      </option>
-                    ))}
-                  </Select>
+                <Field label="Location source" hint="Browser location permission is never requested.">
+                  <p className="rounded-lg border border-warn/40 bg-warn/10 px-3 py-2 text-xs text-warn">{DEMO_LOCATION_LABEL}</p>
                 </Field>
               </div>
             </Card>
@@ -484,8 +411,6 @@ export default function SosEmergency() {
           </div>
         </div>
       )}
-
-      <SosConfirmModal pending={sos.pending} busy={sos.busy} onConfirm={sos.confirm} onCancel={sos.cancel} />
     </div>
   )
 }

@@ -44,20 +44,27 @@ function smsText(kind, name, place) {
   }
 }
 
+/** Current default profile identity. Also applied to older saved data by the version 4 migration. */
+export const DEFAULT_PROFILE_IDENTITY = { name: 'Salaar Sikander', email: 'salaar43@gmail.com' }
+
+/** Current default emergency contacts. Also applied to older saved data by the version 4 migration. */
+export function defaultContacts() {
+  return [
+    { id: 'c_1', name: 'Abu', relationship: 'Father', phone: '0324564234', email: 'raza12@gmail.com', priority: 1 },
+    { id: 'c_2', name: 'Ammi', relationship: 'Mother', phone: '0342656789', email: 'saima@gmail.com', priority: 2 },
+    { id: 'c_3', name: 'Police', relationship: 'Police (demo)', phone: '0995234515', email: '', priority: 3 },
+  ]
+}
+
 export function buildSeedData() {
   const profile = {
-    name: 'Alex Morgan',
-    email: 'alex.morgan@university.example',
+    ...DEFAULT_PROFILE_IDENTITY,
     phone: '+1 555 0100',
     medicalNote: 'Asthma. Carries inhaler.',
     pin: '1234',
   }
 
-  const contacts = [
-    { id: 'c_1', name: 'Sam Morgan', relationship: 'Parent', phone: '+1 555 0111', email: 'sam.morgan@example.com', priority: 1 },
-    { id: 'c_2', name: 'Jordan Lee', relationship: 'Roommate', phone: '+1 555 0122', email: 'jordan.lee@example.com', priority: 2 },
-    { id: 'c_3', name: 'Campus Safety Desk', relationship: 'Campus security (demo)', phone: '+1 555 0133', email: 'safety@university.example', priority: 3 },
-  ]
+  const contacts = defaultContacts()
 
   const devices = [
     { id: 'd_1', name: 'Everyday Bracelet', type: 'bracelet', status: 'active', battery: 86, voiceCode: DEFAULT_VOICE_CODE, sample: true, addedAt: hoursAgo(24 * 20) },
@@ -95,8 +102,8 @@ export function buildSeedData() {
         pt(library.lat, library.lng, hoursAgo(25, 50), library.name),
       ],
       events: [
-        { type: 'created', actor: 'Alex Morgan', at: hoursAgo(26, 0), note: '' },
-        { type: 'acknowledged', actor: 'Sam Morgan (demo)', at: hoursAgo(25, 58), note: '' },
+        { type: 'created', actor: 'Salaar Sikander', at: hoursAgo(26, 0), note: '' },
+        { type: 'acknowledged', actor: 'Abu (demo)', at: hoursAgo(25, 58), note: '' },
         { type: 'resolved', actor: 'Operator (demo)', at: hoursAgo(25, 38), note: 'Walked to the library. Safe.' },
       ],
       notifications: mkNotifications(['created', 'acknowledged', 'resolved'], hoursAgo(26, 0), gate.name),
@@ -111,8 +118,8 @@ export function buildSeedData() {
       endedAt: hoursAgo(71, 59),
       locations: [pt(bus.lat, bus.lng, hoursAgo(72, 0), bus.name)],
       events: [
-        { type: 'created', actor: 'Alex Morgan', at: hoursAgo(72, 0), note: '' },
-        { type: 'cancelled', actor: 'Alex Morgan', at: hoursAgo(71, 59), note: 'Accidental press.' },
+        { type: 'created', actor: 'Salaar Sikander', at: hoursAgo(72, 0), note: '' },
+        { type: 'cancelled', actor: 'Salaar Sikander', at: hoursAgo(71, 59), note: 'Accidental press.' },
       ],
       notifications: mkNotifications(['created', 'cancelled'], hoursAgo(72, 0), bus.name),
     },
@@ -126,8 +133,8 @@ export function buildSeedData() {
       endedAt: hoursAgo(24 * 6 - 1, 20),
       locations: [],
       events: [
-        { type: 'created', actor: 'Alex Morgan', at: hoursAgo(24 * 6, 0), note: 'Location unavailable.' },
-        { type: 'acknowledged', actor: 'Jordan Lee (demo)', at: hoursAgo(24 * 6, -3), note: '' },
+        { type: 'created', actor: 'Salaar Sikander', at: hoursAgo(24 * 6, 0), note: 'Location unavailable.' },
+        { type: 'acknowledged', actor: 'Ammi (demo)', at: hoursAgo(24 * 6, -3), note: '' },
         { type: 'resolved', actor: 'Operator (demo)', at: hoursAgo(24 * 6 - 1, 20), note: 'Contact reached the user by phone.' },
       ],
       notifications: mkNotifications(['created', 'acknowledged', 'resolved'], hoursAgo(24 * 6, 0), ''),
@@ -136,7 +143,7 @@ export function buildSeedData() {
 
   const settings = {
     holdSeconds: 2,
-    locationMode: 'browser', // 'browser' = GPS with demo fallback | 'demo' = demo location only
+    locationMode: 'demo', // fixed simulated location only. Browser GPS is never requested.
     demoLocationIndex: 0,
     locationIntervalSeconds: 6,
     soundMuted: false, // alert tone on SOS activation

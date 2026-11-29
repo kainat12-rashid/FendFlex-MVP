@@ -1,7 +1,7 @@
 export const STORAGE_KEY = 'fendflex.demo.v1'
 
 // Bump when stored demo data needs a one-time migration (see AppContext).
-export const DATA_VERSION = 3
+export const DATA_VERSION = 4
 
 // Default secret voice-code phrase for the sample bracelet (simulated concept).
 export const DEFAULT_VOICE_CODE = 'Help Me'
@@ -34,6 +34,10 @@ export const DEMO_LOCATION_PRESETS = [
   { name: 'Library Entrance', lat: 40.7308, lng: -73.9973 },
   { name: 'Bus Stop, Main Street', lat: 40.7271, lng: -73.9921 },
 ]
+
+// Fixed sample location used for every SOS activation. Browser location is never requested.
+export const DEMO_LOCATION_LABEL = 'Demo Location \u2013 Simulated GPS'
+export const DEMO_LOCATION = { name: DEMO_LOCATION_LABEL, lat: 40.7295, lng: -73.9965 }
 
 export const DISCLAIMER_SHORT =
   'Demo prototype. No real emergency service, SMS or hardware is connected.'

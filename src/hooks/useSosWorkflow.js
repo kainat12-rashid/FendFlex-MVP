@@ -1,20 +1,29 @@
-import { useCallback, useRef, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { useApp } from '../context/AppContext'
-import { getCurrentLocation } from '../utils/location'
+import { getDemoLocation } from '../utils/location'
 import { playAlertTone, primeAudio } from '../utils/alertSound'
 
 /**
  * Shared SOS workflow used by the Dashboard quick button, the SOS button and the voice code.
- *   start()   -> checks the device, then opens the confirmation (or runs a test).
- *   confirm() -> requests browser location (demo fallback) and creates the demo alert.
+ *   start() -> checks the device, then immediately creates the alert with the fixed demo
+ *              location (or runs a test) and plays the alert tone. No confirmation step.
  * Nothing is sent anywhere. The alert is stored in localStorage only.
  */
 export function useSosWorkflow({ onCreated } = {}) {
   const { devices, settings, triggerAlert } = useApp()
-  const [pending, setPending] = useState(null) // { deviceId, deviceName, source }
-  const [busy, setBusy] = useState(false)
   const [message, setMessage] = useState(null) // { tone, text }
-  const busyRef = useRef(false)
+
+  // Browsers only allow audio after a user gesture. Unlock it on any press or key, so the
+  // tone can play when the hold completes or a phrase is recognised.
+  useEffect(() => {
+    const unlock = () => primeAudio()
+    window.addEventListener('pointerdown', unlock)
+    window.addEventListener('keydown', unlock)
+    return () => {
+      window.removeEventListener('pointerdown', unlock)
+      window.removeEventListener('keydown', unlock)
+    }
+  }, [])
 
   const start = useCallback(
     (deviceId, source, { testMode = false } = {}) => {
@@ -31,24 +40,7 @@ export function useSosWorkflow({ onCreated } = {}) {
         return
       }
       setMessage(null)
-      setPending({ deviceId: device.id, deviceName: device.name, source })
-    },
-    [devices],
-  )
-
-  const cancel = useCallback(() => {
-    if (!busyRef.current) setPending(null)
-  }, [])
-
-  const confirm = useCallback(async () => {
-    if (!pending || busyRef.current) return
-    busyRef.current = true
-    setBusy(true)
-    // The confirm click is the user gesture that unlocks browser audio for the alert tone.
-    if (!settings.soundMuted) primeAudio()
-    try {
-      const location = await getCurrentLocation(settings, null)
-      const res = triggerAlert({ deviceId: pending.deviceId, source: pending.source, location })
+      const res = triggerAlert({ deviceId: device.id, source, location: getDemoLocation() })
       if (res.error) {
         setMessage({ tone: 'warn', text: res.error })
       } else if (res.duplicate) {
@@ -57,12 +49,9 @@ export function useSosWorkflow({ onCreated } = {}) {
         if (!settings.soundMuted) playAlertTone()
         onCreated?.(res.alert)
       }
-    } finally {
-      busyRef.current = false
-      setBusy(false)
-      setPending(null)
-    }
-  }, [pending, settings, triggerAlert, onCreated])
+    },
+    [devices, settings.soundMuted, triggerAlert, onCreated],
+  )
 
-  return { start, confirm, cancel, pending, busy, message, setMessage }
+  return { start, message, setMessage }
 }
